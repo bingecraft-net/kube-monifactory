@@ -1,0 +1,3 @@
+#!/usr/bin/env zsh
+
+podman build --tag kube-monifactory .

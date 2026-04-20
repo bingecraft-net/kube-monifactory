@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  containers:
+  - env:
+    - name: MONIFACTORY_REFSPEC
+      value: {{ .Values.monifactory.refspec }}
+    - name: TERM
+      value: xterm
+    image: localhost/kube-monifactory
+    name: monifactory
+    ports:
+    - containerPort: 25566
+    securityContext: {}
+    stdin: true
+    tty: true
+    volumeMounts:
+    - mountPath: /home/minecraft/secrets
+      name: secrets
+    - mountPath: /home/minecraft/overrides
+      name: monifactory
+    - mountPath: /home/minecraft/world
+      name: world
+  - env:
+    - name: VELOCITY_URL
+      value: {{ .Values.velocity.url }}
+    - name: TERM
+      value: xterm
+    image: localhost/kube-monifactory
+    name: velocity
+    ports:
+    - containerPort: 25565
+      hostPort: {{ .Values.hostPort }}
+    securityContext: {}
+    stdin: true
+    tty: true
+    volumeMounts:
+    - mountPath: /home/minecraft/secrets
+      name: secrets
+    - mountPath: /home/minecraft/overrides
+      name: velocity
+  volumes:
+  - name: secrets
+    persistentVolumeClaim:
+      claimName: "{{ .Release.Name }}-secrets"
+  - name: world
+    persistentVolumeClaim:
+      claimName: "{{ .Release.Name }}-world"
+  - name: monifactory
+    configMap:
+      name: "{{ .Release.Name }}-overrides-monifactory"
+  - name: velocity
+    configMap:
+      name: "{{ .Release.Name }}-overrides-velocity"

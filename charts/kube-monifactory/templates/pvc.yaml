@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    volume.podman.io/device: tmpfs
+    volume.podman.io/driver: local
+    volume.podman.io/mount-options: nodev,noexec
+    volume.podman.io/type: tmpfs
+  name: "{{ .Release.Name }}-secrets"
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    volume.podman.io/driver: local
+  name: "{{ .Release.Name }}-world"
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

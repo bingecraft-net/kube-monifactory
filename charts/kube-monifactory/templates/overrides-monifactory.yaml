@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "{{ .Release.Name }}-overrides-monifactory"
+data:
+  server.properties: |-
+    allow-flight=true
+    difficulty=peaceful
+    enable-rcon=true
+    max-world-size=1024
+    online-mode=false
+    rcon.password=password
+    server-port=25566
+  user_jvm_args.txt: |-
+    -XX:+UnlockExperimentalVMOptions -XX:+AlwaysPreTouch -XX:+DisableExplicitGC -XX:+UseStringDeduplication -XX:-OmitStackTraceInFastThrow -XX:+OptimizeStringConcat -Xlog:gc+init

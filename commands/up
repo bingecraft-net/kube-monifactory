@@ -1,0 +1,7 @@
+#!/usr/bin/env zsh
+
+mkdir -p tmp
+
+helm template charts/kube-monifactory > tmp/manifest.yaml
+
+podman kube play tmp/manifest.yaml

@@ -1,0 +1,83 @@
+#!/usr/bin/env zsh
+set -e
+
+if [ ! -f initialized ] ; then
+  touch initialized
+
+  find "$(pwd)/overrides" -type f | while read f ; do
+    ln -s $f $HOME
+  done
+
+  if [ "$VELOCITY_URL" != "" ] ; then
+    curl -sfLo velocity.jar $VELOCITY_URL
+
+    mkdir plugins
+
+    curl -sfLo plugins/ambassador.jar https://cdn.modrinth.com/data/cOj6YqJM/versions/YeQbhgna/Ambassador-Velocity-1.4.5-all.jar
+  fi
+
+  if [ "$MONIFACTORY_REFSPEC" != "" ] ; then
+    export NODE_VERSION=23
+
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+
+    mkdir git
+
+    cd git
+
+    git init
+
+    git remote add origin https://github.com/ThePansmith/Monifactory
+
+    git fetch --depth 1 origin $MONIFACTORY_REFSPEC:$MONIFACTORY_REFSPEC
+
+    git checkout $MONIFACTORY_REFSPEC
+
+    cd build
+    
+    bash -c "source $HOME/.nvm/nvm.sh && npm install && node index.ts build-server"
+
+    cd $HOME
+
+    cp -r git/dist/* ./
+
+    MINECRAFT_VERSION=1.20.1
+
+    FORGE_VERSION=47.4.10
+
+    curl -sLo forge-installer.jar https://maven.minecraftforge.net/net/minecraftforge/forge/$MINECRAFT_VERSION-$FORGE_VERSION/forge-$MINECRAFT_VERSION-$FORGE_VERSION-installer.jar
+
+    java -jar forge-installer.jar --installServer $HOME
+
+    sed -i 's/^java/exec java/' run.sh
+
+    # java -jar server/mods/monilabs-*.jar E
+
+    curl -sfLo mods/pcf.jar https://cdn.modrinth.com/data/vDyrHl8l/versions/82bwNhmQ/proxy-compatible-forge-1.2.1.jar
+
+    PCF_FILE=config/proxy-compatible-forge.toml
+    if [ ! -f $PCF_FILE ] ; then
+      echo "[forwarding]\nsecret= \"$(cat /home/minecraft/secrets/forwarding.secret)\"" > $PCF_FILE
+    fi
+  fi
+fi
+
+if [ "$VELOCITY_URL" != "" ] ; then
+  exec java -jar velocity.jar
+fi
+
+if [ "$MONIFACTORY_REFSPEC" != "" ] ; then
+  executable="./run.sh"
+
+  if [ ! -f eula.txt ]; then
+    eval "$executable"
+    if grep "You need to agree to the EULA in order to run the server." logs/latest.log >/dev/null; then
+      sed -i 's/eula=false/eula=true/' eula.txt
+    else
+      echo expected eula notification to be present in latest log
+      exit 1
+    fi
+  fi
+
+  exec sh -c "exec $executable"
+fi
